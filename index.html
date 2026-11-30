@@ -186,7 +186,7 @@
     return item;
   }
 
-  ccSecond.replaceChildren(...['门卫', '值班员甲', '值班员乙', '值班员丙'].map(name => chip(name)));
+  ccSecond.replaceChildren(...['门卫', '王浩', '靳伟鹤', '金杨子樱'].map(name => chip(name)));
 
   form.addEventListener('input', () => {
     student.setCustomValidity('');
@@ -223,9 +223,9 @@
     });
     ccFirst.replaceChildren(
       chip(parent, '家长', true, true),
-      chip('老师甲'),
+      chip('谭玲'),
       chip(teacherName, initials(teacherName), false, true),
-      ...['老师乙', '老师丙', '老师丁', '老师戊'].map(name => chip(name))
+      ...['王峰博', '余金星', '肖岚', '周慧'].map(name => chip(name))
     );
 
     editor.hidden = true;
