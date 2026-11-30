@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:,">
+<title>家长请假 · 界面演示</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #2c303b;
+    background: #ebedf0;
+    --ink: #2c303b;
+    --muted: #60646d;
+    --surface: #f3f4f8;
+    --blue: #689df5;
+    --purple: #a488ee;
+    --green: #14c5a1;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid #325bce; outline-offset: 3px; }
+  .phone { width: 100%; max-width: 480px; margin-inline: auto; background: #fff; min-height: 100dvh; }
+  .editor { padding: 34px 20px max(30px, env(safe-area-inset-bottom)); }
+  .editor h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+  .editor p { margin: 0 0 24px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .editor form { display: grid; gap: 16px; }
+  .editor label { display: grid; gap: 7px; min-width: 0; font-size: 14px; font-weight: 600; }
+  .editor input {
+    width: 100%; min-width: 0; min-height: 46px; padding: 9px 12px;
+    border: 1px solid #dfe2e9; border-radius: 8px; background: var(--surface);
+    color: var(--ink); font-size: 16px; font-weight: 400;
+  }
+  .time-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .generate { min-height: 46px; margin-top: 6px; border: 0; border-radius: 8px; background: #3158c5; color: #fff; font-weight: 650; }
+  .generate:active { background: #2447ac; }
+
+  .preview { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+  .page-nav { position: relative; display: grid; place-items: center; text-align: center; flex: none; height: 44px; }
+  .nav-button { position: absolute; inset-block: 0; left: 0; width: 46px; border: 0; background: transparent; color: inherit; display: grid; place-items: center; padding: 0; }
+  .nav-button:focus-visible { outline-offset: -4px; }
+  .page-nav h1 { margin: 0 30px; font-size: 17px; line-height: 24px; font-weight: 800; }
+  .back-icon { width: 12px; height: 12px; border-left: 2px solid; border-bottom: 2px solid; transform: translateX(1px) rotate(45deg); }
+
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .section { position: relative; border-top: 8px solid var(--surface); padding: 23px 20px 18px; }
+  .fields { display: grid; gap: 18px; margin: 0; }
+  dt, .section-label { margin: 0; color: var(--muted); font-size: 13px; font-weight: 550; line-height: 20px; }
+  dd { margin: 1px 0 0; font-size: 13px; font-weight: 500; line-height: 23px; overflow-wrap: anywhere; }
+  .summary .initiator { padding-right: 73px; }
+  .stamp { position: absolute; right: 14px; top: 14px; width: 74px; height: auto; }
+  .approval { display: flex; align-items: center; gap: 6px; color: #8e9198; font-weight: 750; }
+  .approval::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .details { padding-bottom: 24px; }
+  .student { margin-bottom: 3px; }
+  .student dd { margin-top: 7px; }
+  .duration-arrow { display: inline-block; width: 6px; height: 6px; margin: 0 0 1px 8px; border-top: 1.4px solid var(--muted); border-right: 1.4px solid var(--muted); transform: rotate(45deg); }
+  .attachment { min-height: 78px; }
+
+  .flow { padding-top: 26px; padding-bottom: 28px; }
+  .flow ol { margin: 0; padding: 0; list-style: none; }
+  .step { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; padding-bottom: 34px; }
+  .step:last-child { padding-bottom: 0; }
+  .step:not(:last-child)::before { content: ""; position: absolute; left: 19px; top: 20px; bottom: -20px; width: 2px; background: var(--surface); }
+  .avatar { position: relative; display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 6px; font-weight: 750; line-height: 1; }
+  .avatar.large { width: 40px; height: 40px; font-size: 12px; }
+  .avatar.parent { background: var(--purple); }
+  .avatar.learner { background: #40c9ac; }
+  .avatar.group { background: var(--surface); color: var(--ink); }
+  .group-icon { position: relative; width: 14px; height: 10px; }
+  .group-icon::before, .group-icon::after { content: ""; position: absolute; background: currentColor; }
+  .group-icon::before { width: 5px; height: 5px; top: 0; left: 2px; border-radius: 50%; box-shadow: 6.5px .6px 0 -.4px currentColor; }
+  .group-icon::after { width: 8px; height: 4px; bottom: 0; left: 0; border-radius: 4px 4px 2px 2px; box-shadow: 6px -.2px 0 -.45px currentColor; }
+  .checked::after {
+    content: ""; position: absolute; right: 0; bottom: 1px; width: 12px; height: 12px;
+    border: 1px solid #fff; border-radius: 50%; background: var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.9 6 2 2 4.2-4.2' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat;
+  }
+  .step h2 { margin: 0; font-size: 14px; font-weight: 800; line-height: 17px; }
+  .step p { margin: 2px 0 0; font-size: 13px; font-weight: 500; line-height: 19px; color: var(--muted); overflow-wrap: anywhere; }
+  .step-heading { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .step time { color: #93959a; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .read { margin-left: 7px; color: #345bc9; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+  .chip { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 4px; max-width: 100%; border-radius: 20px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 650; line-height: 16px; }
+  .student .chip { padding-block: 4px; }
+  .comment { flex: none; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #fff; color: var(--muted); font-size: 12px; line-height: 18px; font-weight: 550; padding-bottom: 5px; }
+  .comment img { width: 17.33px; height: auto; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <main class="editor" id="editor">
+    <h1>家长请假</h1>
+    <p>填写信息后，生成可上下滑动的界面演示。</p>
+    <form id="form">
+      <label>请假人姓名<input name="student" autocomplete="off" required maxlength="32" value="示例学生"></label>
+      <label>请假日期<input type="date" name="date" required value="2026-11-30"></label>
+      <div class="time-inputs">
+        <label>开始时间<input type="time" name="start" required value="15:20"></label>
+        <label>结束时间<input type="time" name="end" required value="16:00"></label>
+      </div>
+      <label>审批老师姓名<input name="teacher" autocomplete="off" required maxlength="24" value="示例老师"></label>
+      <button type="submit" class="generate">生成界面</button>
+    </form>
+  </main>
+  <main class="preview" id="preview" hidden>
+    <div class="page-nav">
+      <button type="button" class="nav-button" id="back-to-form" aria-label="返回填写"><span class="back-icon" aria-hidden="true"></span></button>
+      <h1 id="preview-title" tabindex="-1">我发起的「家长请假」· 演示</h1>
+    </div>
+    <div class="scroll" id="scroll">
+      <section class="section summary" aria-label="审批概况">
+        <img class="stamp" src="data:image/webp;base64,UklGRiwWAABXRUJQVlA4ICAWAADQSQCdASqUAJMAPjkYiUMiIaEWmZYYIAOEsgBqCQywPzPzH8Q/uXJz1Z9lebP0J50f8h6h/1V7AH6qedV6jfMP+037Ke8V/zf2A93H+F9QD+tf4//6dhn6AvlsfuH8KP9n/5H7Wf/T3lf/12dXAv/2ntf/zv6teXfi49Te3PriZI+tP/O9CP5F9zv0/94/c710/23gX8Uv7H1Avx7+Y/5fxAdivZn0Avbz6f/x/7p4xGpH4O9gD9Wv+nxkXl3sAfpz1av7D/6/7r8kPb79Qf+r/Q/AV+un/e7GHpNpZQ727ObMKP8XXu6r913lhoRW8YRNaPzS8aSariVf2WavaiYknvZqqf8iBvZANEpinRCoRsxRSHisvJubT/Gla2hvLlX3iTfWdfS16cIt8sG0/oiWoYg11B0ELNURDWVs6OhyYeEIXjYHl7TzAYXoUK/XL+QsV+NAl7a5NlV4CSDe7mXl8BZIxATJoc7q0K/z9w154oK6eoBO41lAqOF7zSLkQickFDw+4Zed0Pr3GCGQ4eDSCFRyj5zZ/f+QXk3SOcOpbdn1N5Z/ugwBq55CmsDkZPowQU6mikld1fT5rmTpo2ljXEGnX5xzkBE6VAAA92jcfXkolA7ShI9BrDGejRhjHFc2dUziWo3Hjmxz/ti/RKBSTw/VusK/Z9sU4PQDThw4F0JMvqalB/HfbE94lJb8GxGdLR56wRrmdweTeFKriyYUJwn8+Gb/8xRY15z9q6/k6Ul+AOIAaU0kYTUWaT7EeXmSsJSm+m4X3w5v+iYjMLR0W7fSiJ+H4AD+/t14U2XqfTB40OY3rEZNMgjRXKiuI4E61pSlKAL5c3zmJLlZFpJP6h2aeWNDu4VQdB8Fsx/Thn97BdxfnzW4nsa5/XrFYh7fASa5NhsrvXDTW1aas/rZ6pCFpLseOyhlf5CoWrrbVjpUSbUeDprV9kCO/8gR8StDeBHB18+Ip/fR4x7LAz2ChdOS72z6He8Re7NvI0dJH0oN4RSGcfy8Cq9N6P//FJqpvanOepoXeSWjq2pc7QBk5AMyu4uroteu/ndDmHmw40KhlrswYGjCB834Vnk2hwPnfEHRAISG18Yla7FdXSvvBU1bAzCjnbPWZ92aK4Bb34KKfGOxTzV95JIQ2y4FjS5O+Vqd2aBXZ8vJqug9URyT/Pd+luYGELDyjqcXpSPmMnQylkFxvGNKsLqFOqMODRlpWI9JSJckEuEBCnmO7FmM3Z3Xm4wnP7uLHK8i6zvD+jB/NNMHTL/+3oQRi2DrE86tlCNC5cG9A4aHubWRkJj/7fUXQC/cSpss8+jLou6w3bw36OwWiFM/jaBrKXWinn+KB6avgMM1mwn8xuLjQGKEboMbmM72kAK/YbB9hhNeXO9kX5jO/pxcKznGhYODRGg5WtAqcKLMFKYmMlbk69v1Yh4toyANjNSeUX2t7jq0QFadm1ked+3+lcBXfbr6fwrVGwmSD+Jw5D9u9LdAAfQPTTPgRtZ6EHk6luxhv6RCFo6QPCcmBV0c+0mhMpeToejkNC/lddS/evKDXubwb+G1jVpQGM19vjcjFk/Wujjp9ze3mMWqHa1aWIBI4w9x0mEqLG/NHD4G20+Flp93i0EdkQTaPfOPJQnYO6UPo6mvsTtq0PdGiBTQJMuRBdSCjGX/Bs9DIbdd6KxLovbesvfK+BkrtTzUHt1MbDpV0eg77PNO9THuIdIC5f+7No+bM+RQjk56YO65zKW1qPaLhlwYdYVEoAB6kejp+5ioX0T57D/EcRVvruOxzaFbBCx4WIJIq4kKpRiAJM3Kc0X7jIcfIvCGpQn9BUE8FxT4xA9Z2GWdtP1iwoyEY7LJE0eYp6VEKnYQmQYGPOlz0H/4W8Ak9+GhqnyMFifMhs/LVIwUvTIZbmAR8/5gHsxqbjaaUQtUjySwdkXRofay1dj0cz/R10Evko2F8I9mQMqBtl13l12xLZ6bzwbpAcHGsyrOqw8ad+z0HHrEQXEKXEyhMJLVEFWjm4gD3yRO3ZVOVG72zca713RjeBAqSea5wvX9e/XsodhDJ2ZsHyMPZcrexQKHXTs7EHajeKqw2t2TiUPXmisKVxNPUar4I8MsqnDK+MBQkLlIA3WDhrhG8AmzRoZ2ycHlgLWb5ym9GBONV5iS7SRtTD88MYsRLEt5q6MBnmBs86LXqU/7xnbaabc6mw8NlvYvztCpE4QJufw+JQ+6sCIqXbpIaFvnmXEBQVasVmmNdEJHzN+iTs3QWmkq94/pKOcBCaASSjBovfytr24GHFxwoal7azd4MKJ9nARnDv6NzNHT9Ff6ajpLUQtrrvMxDvOqiiLx1DyrBw6/DfQIJjB01bPOkCx1lcQEfdQfgQNTHn1YDJNCPxiq6D8gMEQKQkyG7yqAu4/QAVHb0sr+48ScNeamWo0mKoOPB6bld5KEkNuSGAUqTloNXKhgtbh2lGuY6nQpEb2TvtzmB90DiIY0ORfvEdZBRw5CynvyQ3KHlUaX2eYPXY+ICNxqiJ+KLd22efKYHRdAMGnWtr570/+rslsVEhIbS66k0oOCOY0oFeMmlFpCjpOu2QWfFFKphaCGnN0qTXVsRQ3m3P3fO5aFcLLA7r/ka4k+7grctuhcGKd+XlhAPRC/KavHQymNsetp6yH51DFNaKNJkpjoeDy0ZL8Rks5bFt+w6YPLlYE9ZGYGE5HD+6sGI4o1irexZ/+KaCZjWgm/Otd3Co7Ch4yfApqNAR/z/zjtxbfesI4M3s56fNk6ShX49m3fYkIlMcSp8PAMGKDnLvAOB1L5BWUP+fQlRZm1+jd5v53gd5F+dasEr4o69+XF/UkkwE6TjeE6LV3YR99OXomY6Eb/WjVutlFhwAzq7YB4cyaSn8w37vD3S2Q+D7A+uyv9On3CJIuRqGfM41bIxYPNg62bPE/kDHOXzDRduM6elbFYDiFxYTKO3SyO83WNbhBkyCkQAkeQ/T1SrHYG0Z6nvZ2umpurMuNkqBQKmIv/c5EKrdfs313L+2Pw2vk8WhTHyzc2hKtmVPzSRTr2LrSg260K7FmAXATdoOiXdEDGE9KOQ3muLPmv6yKnCC7NlwiorFymP14ltIux54hCQx7cavIxAoA69lnzxfZT3kNFpw2TtS7EQNZCgEct3QsDa+tzaz4fLSct4xHKHuFvx+TfletjqlGvW4rUnat6O9/vajOhk5YetSr2XGjviWJRVm9KfSRiDfgd3NgLzgBPKnahTLAjsYMBuyrWih8KYbzazCvIGybRQpZBmaBuShc82G7q83oFkQCRA/lN2HxUx/g7uLl4U/UlH2BaTuv+26b/VFLMbGsXJzPfJz797Sd9dGs3qdgwE4nrD9wIJd5GAQKQIyCIXQaKZq3I6/TDEmbaAk9kvywKLYvAUYmMUP0tD1Axe27b60HRGiY3oY6fq9DIqdyUUVFXbuo3YpC1PDFqwGxDADOt2wm0PfcoHbpxIHk46mdu606ZT2wCuk2work79PavZY9oZaWHBZmpbt+c6h7p3KPzSmPdN7s3ICNPf+oXKLR5274sxo+OXQ0UTHUztmSc15aRgZ+mEjOx7tMeO5rBadyxYaYRnuzPv0du+HTjhVqPmSuo8wDUY7LAVutVbImyG5wJPD+taLn2fCf8iCnnrGnrePNkbwqEfpSpwfmCL1FgEZ5GtoQwLzc6BJCDFTDKN5owiEJCW/1pQnxT0ONXIGweerTs73Uwq/RAXxWFGp1WqBlXQHPVFxjjbs9/ubruX7Bf0+JWmemVVoX6X1skpPfrYi1Ofpwr6v/tN08xUjgOk4+Cyf0pcyA6qDWDyT3xlANUD+oqIZ2UcMbdEh9dWjBexp4BkB+uC/bgNIlaOyHqQjqN5sw2hjGW3+oSCleAycwcD4bHfHqFBt3+BpnYbYpexgI7T4tUP5b37B1+kNKtC07ODOrwOl/anus+XwNNhKDL8AEpgI7c3+0e2sEMhzCZn0e82onI9u49iwe4Z1HBGKG2/KTc+yfqa58n/g7pmAoHdDDqXHXJalFsbvfQn3k1YzQbT2oWIgmbLVNhJrkcVK2rF0SuglCgvg65npQlDKA9aUISf5Y3HUgwOtmZALoJqxMlpI4Pv8GU4dt7e1LCHxdkYUP+6ECVBLRoao7yMwMNRAy7S0wJZMPqHI9kI30iHQe3MZP/xprFK764GKFuii2EBvccbADfJXBUb3FEL9nVA3Yq+Oj0g7V1ldQaHxV4xW7Vm6IJlIeTHlWkMzJaZyoF0D/1uzQs9A3YxOLyvtUGVYmG8A4lYPeGBJXYpAPNlA6zaKC0/hp5kl++5SG9N277Se0jjjcAst46elBD1cEkOM1XB6UtZhuvmAC/bjDuEY9XMhipxj5z+XrEZjot2pbAY05VfqC4cjggQNCKnB4QUCD4PD17aeyppGpeAST9X1mOb0LQ3edncIcZ3D1EORvpDlF6DyGrgkCUBn1g8oFEgVewpakchci7uX1p1Gna8Am/5Uz+1eOvrp8+nwBIjEDJwVTRxh6gXIjize2qi5+8okKjBTXWgQ4HZl57ae6/wf8FbuZIljjeXXE+20I7EQ3X5QDKIF/ZU3qwIJMJEhH2s/D9IfnOm5nSC+yzE14u9JsSCy+vp0B9svHlPR48t9zxto9/M24uC3FbVbIZ4t/vcqHJpn8pF48f2icUkkO25MiAFoUF8mj5d+n7C1Hrx2ipetyTVWRi4cp8EUI9ccVx0ETbK7eK2qkoukWPMB8b4DPN5pOYe4lHwm/CnqU9bLqzz4BZdMHt600aPVVP+53UipRpL2C7hkgAF1dcpcqQSt7C8JGq3y70qnvsoznZdCTSDU7SPvONBq2/TDbUOSwX9PRLJKuARRp2L/9qFxs0jzOan13HyzuMifCHs+kx48vHI2FqCDtDml1Aqmm7rQ85tyERGPxJ0XleG3OcCavpEZjvMDQB+byTUA/ARmAI7SYivbACBNsizp1DF4EXuh21dqQdTUXJtwg6Z31TnC9fWI/lyq0sfMQWW3Lz/LNba3jR/ygUVhRFRJR8deTH1J54vsJlce0ggCnZL+/T6sUj6dtvxnfWDCPAno82eODIEwi29ClMnNC9vpOO0koRHtQCwho6ndQOw5gZd1PIUrB4MxUIe8eWx1WzoorUIULQRIH9oD9h8PvDDzXdpW/skH4msNPOuhZf1WKabgzdMtZDUMN7IQqy8JCNkePl/9+Zl/As86z5L+w2/jEJhX/gC7xx2zgVKTd04j8wWYZbhDXWbuctErD8QpedqgaotQtt0/lLAVT3kgA9azwig0NacIsPkYPVnrV6FU/oTjsrW8cPutuWdF62lJmuzabl/WFF3lDlN9LlL/XgXtdQPYBhW5lPl8u/rXBQTylAQt+CeUjrrW7VMalD6THYM3eodJWq8H4dLzL8mLm7jETo6QoZzaxfHE8y+oGJR0/xkZNgDwK4ICjXRZnii32TZItq4RGkQ75Q+tP/xF6UaetYNnTkB1RtmO79UQMfaCloo422+Q763a0c72ACdX80cWaKHIvsP6JAnZhvGyG6LuMT31Xx7ibY3b/KYLLRqpI4udMa3CBaPja3s5nvi0Q7rMJsb7oMuRb/py1OwUMCfJ9C+uR7jVHj/G6tBDe21BDR6YVmRwDe4kt5ii1f6ovbj7ySGbqehjVqwXolMr6GSfUzsydPyN+cQDDVhFMMHGkc0b3hWX2apu+shzFJbE6j/Tw2E9DYJqYWAwRPOOIbMtrLpp2ymIxAlf9OrpLbll2NoKZETu1sxLzXm0VL7kM76buJ6HtJVjXhVh2hAtPvkPmgsAlPDwL/Ex9/Zr5bSMCcg+kLxOt48PLoKgOoU/OFZYW1cEhcgwHJefBdqDkku+8aBSkq+2pcGEg/sjLYIWb0wnep5p1Z1ncP4M4tr3zhIaGiitpPYKqy6nj7+two7SSuK61SLb2dRN99n+ngUGo++5nKKvDeiCPaoxNBwd+AK5yT5nXHlNFea2xpuKjYij4D/HM3mZbFW5aYb3Cw0tRZ3reWoSJWcwsEa0OKX2ejDnlxlMHxrA2K8X20gZXy9dcKnDxaUSk1ad21eUCulrxRSgkLkCUpGRgT6V6JhmQXP/q6N/s1mBihukjb2jbqVUsySyrTH1v1S5K87oLw3/hJ6+CYOhfFM/XCpA66dHbfnvObIHf7oDyTqwVmGlA/OOORiD/lkb0RoLNk8anjcIyJy5A7H29gsKRgb4TURYb8QoV1ZRiitYiGTRgnrsv2qj/D9CIYH8ucbfAcOpS++q5kR4o4AYgrJluRTeWO2dD0JjLJluBZeZ4r10TiW6rxN6Nc1Ep8X3zkhJiRlqs3b/8rEkYZ7GPm1mBsWaUR5AXlouEFegUyeRGMbT/MD/UgPht4isYjtIY6yFgj9RyuMnrBMhpWd9sAUNEpiGVtfVMs1KDepSJw1hudJlcupkW1ENAqUK9NN/v67so6XulcjjIszNn/b4amx0nV3UAFZ6IBF3jkX7wbmcv3NdQcC7/ocMDaGngmmkgt/ip/jYPPKzxncqfL/8gbQN9piB+S4QMN0DFrA3Pym1CEL7bvQOXJdWTCvIgzU5eWsX0lXPErStfRtD94Tz1EZEtcR5AP9HJZeZ2lxQFoLlVpCnI8dKonG2p9Me0zKwsc4KHpi379zM2eUOZa34Kk0t5zaZ9/lGBcEg09IamutfjRBtJyj32SvN6LPv3ZC6jp/DNg903XdtkhFt2WSZL3nIn43ojK2vPiq32HnhmKugygoDdOPZrhkFmhEYnvlaCC61VmDmGqXEClAiAVzn9MwZrbuZQzD/zsuoTk5fv9KUF15lKL+iehc/oAqD1cnaAoJ+lxTwYjm/tlFfPZ6CEqL7CUMLbzdeFC/6chq8zGICcmcpTS3gzhadp/RMXfuIi+oDNKR+YfFTpm8+EcNVV+7emdkCNVv+sNoxD/Rzyg4lhKTMT4YoGTzaUi1tbwqsjzfT/XXnQcHmHz+ZtYYxNwvUmXo8hkmje+UeTukUU71mC17wGgDs8A3l/KeWQNnWAAD8Q/wdphqZP/2amhkSqhqZ+n7IULojI7iWw1VjY04W67cbSx1uNyS08VOEHG3xSP/idFoERN5HueIrl/ajPUPLSw8iW0CUUAERiOmI1Augc2Lehslpoj31LQgd+JULLZ0rPf6jAN4bdbF0l2pvowVm/WLlGWPmNjJHlbkXIKT8tFACRDREBh30yauBgXwlytpPbjOhWxGIHpFydirLs5Vnr6fCZqbIOKiPtPgCZkqtpzmU9ZbvLUAWp3AOsgSiJUpxZQwpGYcEcIF3LjlAPyCMYNf62GTyc+SQ2Kr/u3nGbxenX7BX/Elrk9VC9n5GMwzdeWeQgv0YHZXK+rh75pAedGAfMugKBD62DKPFi2JWyPIS2mznJ+UygIF3mmZM4NbIZUwpn5H9npx1koblAa88QHtVrGHVTGbvNQ2MsnrGj3jLW76xvFE6YlRKsfebFwL/rQXGrUoZyPOgcqUxZch0q/qVG4CcMC7O91Z7hI2x7oUl6hwpT29zqFBa+gCsv5WIJ0LgAAAAAAAAAAAAA=" alt="请假成功">
+        <dl class="fields">
+          <div class="initiator"><dt>发起人</dt><dd><span data-value="parent"></span>/DEMO-01</dd></div>
+          <div><dt>审批编号</dt><dd>DEMO-001</dd></div>
+          <div><dt>审批状态</dt><dd class="approval">已通过</dd></div>
+        </dl>
+      </section>
+      <section class="section details" aria-label="请假信息">
+        <dl class="fields">
+          <div class="student"><dt>请假人</dt><dd><span class="chip"><span class="avatar learner" data-value="student-avatar" aria-hidden="true"></span><span data-value="student"></span></span></dd></div>
+          <div><dt>请假类型</dt><dd>事假</dd></div>
+          <div><dt>开始日期</dt><dd data-value="date"></dd></div>
+          <div><dt>结束日期</dt><dd data-value="date"></dd></div>
+          <div><dt>时间跨度</dt><dd>1 天</dd></div>
+          <div><dt>请假时间</dt><dd data-value="period"></dd></div>
+          <div><dt>请假时长</dt><dd>共 <span data-value="minutes"></span> 分钟，包含 1 节课<span class="duration-arrow" aria-hidden="true"></span></dd></div>
+          <div><dt>请假原因</dt><dd>无课</dd></div>
+        </dl>
+      </section>
+      <section class="section attachment" aria-label="请假附件"><p class="section-label">请假附件</p></section>
+      <section class="section flow" aria-label="审批流程">
+        <ol>
+          <li class="step">
+            <span class="avatar large parent checked" aria-hidden="true">家长</span>
+            <div><div class="step-heading"><h2>发起人</h2><time><span data-value="short-date"></span> 14:24</time></div><p data-value="parent"></p></div>
+          </li>
+          <li class="step">
+            <span class="avatar large checked" data-value="teacher-avatar" aria-hidden="true"></span>
+            <div><div class="step-heading"><h2>审批人</h2><time><span data-value="short-date"></span> 14:28</time></div><p><span data-value="teacher"></span>&ensp;已通过</p></div>
+          </li>
+          <li class="step">
+            <span class="avatar large group checked" aria-hidden="true"><i class="group-icon"></i></span>
+            <div><h2>抄送人</h2><p>已抄送 7 人<span class="read">2 人已读</span></p><div class="chips" id="cc-first"></div></div>
+          </li>
+          <li class="step">
+            <span class="avatar large group checked" aria-hidden="true"><i class="group-icon"></i></span>
+            <div><h2>抄送人</h2><p>已抄送 4 人</p><div class="chips" id="cc-second"></div></div>
+          </li>
+        </ol>
+      </section>
+    </div>
+    <footer class="comment"><img src="data:image/webp;base64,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" alt="">评论</footer>
+  </main>
+</div>
+<script>
+  const form = document.querySelector('#form');
+  const editor = document.querySelector('#editor');
+  const preview = document.querySelector('#preview');
+  const scroll = document.querySelector('#scroll');
+  const ccFirst = document.querySelector('#cc-first');
+  const ccSecond = document.querySelector('#cc-second');
+  const { student, date, start, end, teacher } = form.elements;
+
+  const initials = name => Array.from(name).slice(-2).join('');
+
+  function chip(name, avatarText = initials(name), isParent = false, isRead = false) {
+    const item = document.createElement('span');
+    const avatar = document.createElement('span');
+    const label = document.createElement('span');
+    item.className = isRead ? 'chip checked' : 'chip';
+    avatar.className = isParent ? 'avatar parent' : 'avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = avatarText;
+    label.textContent = name;
+    item.append(avatar, label);
+    return item;
+  }
+
+  ccSecond.replaceChildren(...['门卫', '值班员甲', '值班员乙', '值班员丙'].map(name => chip(name)));
+
+  form.addEventListener('input', () => {
+    student.setCustomValidity('');
+    teacher.setCustomValidity('');
+    end.setCustomValidity('');
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const studentName = student.value.trim();
+    const teacherName = teacher.value.trim();
+    const minutes = (end.valueAsNumber - start.valueAsNumber) / 60000;
+    student.setCustomValidity(studentName ? '' : '请输入请假人姓名。');
+    teacher.setCustomValidity(teacherName ? '' : '请输入审批老师姓名。');
+    end.setCustomValidity(minutes > 0 ? '' : '结束时间须晚于开始时间。');
+    if (!form.reportValidity()) return;
+
+    const day = '日一二三四五六'[date.valueAsDate.getUTCDay()];
+    const parent = `${studentName.split(/\s+/)[0]}家长`;
+    const avatar = initials(studentName).toUpperCase();
+    const values = {
+      student: studentName,
+      'student-avatar': avatar,
+      teacher: teacherName,
+      'teacher-avatar': initials(teacherName),
+      parent,
+      date: date.value,
+      'short-date': date.value.slice(-5),
+      period: `${date.value} 周${day} ${start.value}-${end.value}`,
+      minutes
+    };
+    preview.querySelectorAll('[data-value]').forEach(element => {
+      element.textContent = values[element.dataset.value];
+    });
+    ccFirst.replaceChildren(
+      chip(parent, '家长', true, true),
+      chip('老师甲'),
+      chip(teacherName, initials(teacherName), false, true),
+      ...['老师乙', '老师丙', '老师丁', '老师戊'].map(name => chip(name))
+    );
+
+    editor.hidden = true;
+    preview.hidden = false;
+    document.querySelector('#preview-title').focus({ preventScroll: true });
+    scroll.scrollTop = 0;
+  });
+
+  document.querySelector('#back-to-form').addEventListener('click', () => {
+    preview.hidden = true;
+    editor.hidden = false;
+    form.querySelector('.generate').focus({ preventScroll: true });
+  });
+</script>
+</body>
+</html>
